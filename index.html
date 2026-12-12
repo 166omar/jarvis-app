@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jarvis</title>
+<style>
+  body{font:20px/1.7 Verdana,sans-serif;background:#141238;color:#eef0ff;max-width:24em;margin:auto;padding:40px 24px;text-align:center}
+  input,button,a.get{display:block;width:100%;box-sizing:border-box;font:inherit;border-radius:40px;padding:16px;margin:14px 0;border:1px solid #39357d}
+  input{background:#1d1a4d;color:#eef0ff;text-align:center}
+  button,a.get{background:#62d5ff;color:#141238;font-weight:700;border:0;text-decoration:none}
+  ol{text-align:left}
+</style>
+<h1>Jarvis</h1>
+<form id="f"><input id="p" type="password" inputmode="numeric" placeholder="Password" aria-label="Password" required><button>Open</button></form>
+<p id="m" aria-live="polite"></p>
+<div id="in" hidden>
+  <a class="get" id="get" download="Jarvis.apk">Download Jarvis</a>
+  <ol><li>If your phone warns you, choose <b>Download anyway</b>.</li><li>Open the file and tap <b>Install</b>.</li></ol>
+</div>
+<script>
+f.onsubmit = async e => {
+  e.preventDefault(); m.textContent = 'Checking…';
+  try {
+    const data = new Uint8Array(await (await fetch('jarvis.bin')).arrayBuffer());
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p.value), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: data.slice(0, 16), iterations: 600000, hash: 'SHA-256'},
+      base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    const app = await crypto.subtle.decrypt({name: 'AES-GCM', iv: data.slice(16, 28)}, key, data.slice(28));
+    document.getElementById('get').href = URL.createObjectURL(new Blob([app], {type: 'application/vnd.android.package-archive'}));
+    document.getElementById('in').hidden = false; f.hidden = true; m.textContent = '';
+  } catch { m.textContent = 'Wrong password, or no internet. Try again.'; }
+};
+</script>
+</html>
